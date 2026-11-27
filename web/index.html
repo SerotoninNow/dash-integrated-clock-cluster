@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gauge Clock</title>
+<style>
+  :root {
+    --bg: #111418; --card: #1b2027; --line: #2a313b; --text: #e8ecf1;
+    --dim: #8b95a3; --accent: #3d8bfd; --ok: #2fb46b; --warn: #e5a50a; --bad: #e5484d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px 32px;
+    max-width: 520px; margin-inline: auto;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 12px; color: var(--dim); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .pill { font-size: 13px; padding: 4px 10px; border-radius: 99px; background: var(--line); color: var(--dim); }
+  .pill.on { background: rgba(47,180,107,.15); color: var(--ok); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  button {
+    font: inherit; color: var(--text); background: #2a313b; border: 0; border-radius: 10px;
+    padding: 12px 8px; min-height: 48px; cursor: pointer; touch-action: manipulation; user-select: none;
+  }
+  button:active { filter: brightness(1.3); }
+  button:disabled { opacity: .4; }
+  button.primary { background: var(--accent); font-weight: 600; }
+  button.ok { background: var(--ok); font-weight: 600; }
+  button.wide { width: 100%; }
+  .time { font: 600 48px/1.1 ui-monospace, "SF Mono", Menlo, monospace; text-align: center; letter-spacing: .02em; }
+  .date { text-align: center; color: var(--dim); margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .grid { display: grid; gap: 8px; }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g6 { grid-template-columns: repeat(6, 1fr); }
+  .g6 button { padding: 12px 0; font-variant-numeric: tabular-nums; }
+  .tabs button.sel { background: var(--accent); font-weight: 600; }
+  .tabs button small { display: block; font-size: 12px; opacity: .75; }
+  .readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; text-align: center; }
+  .readout div { background: var(--bg); border-radius: 10px; padding: 8px 4px; }
+  .readout b { display: block; font: 600 20px ui-monospace, Menlo, monospace; }
+  .readout span { font-size: 12px; color: var(--dim); }
+  .steps { margin: 0 0 12px; padding-left: 20px; color: var(--dim); font-size: 14px; }
+  .steps li.done { color: var(--ok); }
+  .label { font-size: 13px; color: var(--dim); margin: 14px 0 6px; }
+  .msg { min-height: 20px; font-size: 14px; color: var(--warn); text-align: center; margin-top: 10px; }
+  .banner { border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 14px; }
+  .banner.bad { background: rgba(229,72,77,.15); color: #ff8b8e; }
+  .banner.warn { background: rgba(229,165,10,.15); color: var(--warn); }
+  .hidden { display: none !important; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--dim); margin-top: 10px; }
+  .muted { color: var(--dim); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gauge Clock</h1>
+  <span id="pill" class="pill">Not connected</span>
+</header>
+
+<div id="unsupported" class="banner bad hidden">
+  This browser can't use Bluetooth. On Android use Chrome. On iPhone use the Bluefy browser app.
+</div>
+
+<section id="connectCard" class="card">
+  <p class="muted" style="margin-top:0">Power the clock, then connect. The time syncs automatically.</p>
+  <button id="connectBtn" class="primary wide">Connect to clock</button>
+</section>
+
+<div id="app" class="hidden">
+  <div id="lostBanner" class="banner bad hidden">Power was lost while a needle was moving. Re-zero every needle.</div>
+  <div id="uncalBanner" class="banner warn hidden">Needles not calibrated yet. Use calibration below.</div>
+
+  <section class="card">
+    <h2>Clock</h2>
+    <div id="devTime" class="time">--:--:--</div>
+    <div id="devDate" class="date">&nbsp;</div>
+    <button id="syncBtn" class="primary wide">Sync time from phone</button>
+    <label class="check"><input type="checkbox" id="autoSync"> Sync automatically on connect</label>
+  </section>
+
+  <section class="card">
+    <h2>Calibration</h2>
+    <button id="calStart" class="wide">Start calibration</button>
+
+    <div id="calBody" class="hidden">
+      <div class="grid g3 tabs" id="tabs">
+        <button data-n="0">Hours<small>tach</small></button>
+        <button data-n="1">Minutes<small>speedo</small></button>
+        <button data-n="2">Day<small>fuel</small></button>
+      </div>
+
+      <div class="readout">
+        <div><b id="rPos">0</b><span>position</span></div>
+        <div><b id="rZero">–</b><span>zero</span></div>
+        <div><b id="rFull">–</b><span>full scale</span></div>
+      </div>
+
+      <ol class="steps">
+        <li id="s1">Jog the needle to the zero mark, then <b>Set zero</b>.</li>
+        <li id="s2">Jog to the full-scale mark, then <b>Set full</b>.</li>
+        <li>Check with Go 0 / Go full. Repeat for each needle.</li>
+      </ol>
+
+      <div class="label">Jog (hold to repeat). Wrong way? Use Reverse.</div>
+      <div class="grid g6" id="jog">
+        <button data-d="-100">−100</button><button data-d="-10">−10</button><button data-d="-1">−1</button>
+        <button data-d="1">+1</button><button data-d="10">+10</button><button data-d="100">+100</button>
+      </div>
+
+      <div class="label">Marks</div>
+      <div class="grid g2">
+        <button id="zeroBtn" class="primary">Set zero</button>
+        <button id="fullBtn" class="primary">Set full</button>
+        <button id="go0Btn">Go 0</button>
+        <button id="goFBtn">Go full</button>
+      </div>
+
+      <div class="grid g2" style="margin-top:8px">
+        <button id="revBtn">Reverse direction</button>
+        <button id="doneBtn" class="ok">Done</button>
+      </div>
+    </div>
+    <div id="msg" class="msg"></div>
+  </section>
+</div>
+
+<script>
+const SVC    = "6e3a0001-5c1b-4b8e-9f3d-2a7c1e0b9d41";
+const CMD    = "6e3a0002-5c1b-4b8e-9f3d-2a7c1e0b9d41";
+const STATUS = "6e3a0003-5c1b-4b8e-9f3d-2a7c1e0b9d41";
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+const $ = id => document.getElementById(id);
+let device, cmdChr, statusChr, state = null, sel = 0;
+
+// ---------- GATT write queue (Web Bluetooth allows one operation at a time)
+let chain = Promise.resolve(), pending = 0;
+function send(cmd) {
+  if (!cmdChr) return Promise.resolve();
+  pending++;
+  chain = chain.then(() => cmdChr.writeValueWithResponse(new TextEncoder().encode(cmd)))
+               .catch(e => console.warn("write failed", e))
+               .finally(() => pending--);
+  return chain;
+}
+
+// ---------- status
+function parse(text) {
+  const p = text.split("|");
+  if (p.length < 5) return null;
+  const h = p[0].split(",").map(Number);
+  if (h.length < 5) return null;
+  const needles = p.slice(1, 4).map(s => {
+    const v = s.split(",").map(Number);
+    return { pos: v[0], zero: !!v[1], fullSet: !!v[2], full: v[3], rev: !!v[4] };
+  });
+  return { t: h[0], tv: !!h[1], busy: !!h[2], lost: !!h[3], cal: !!h[4], needles, msg: p.slice(4).join("|") };
+}
+
+async function onStatus(dv) {
+  let s = parse(new TextDecoder().decode(dv));
+  if (!s) {   // notification truncated by a small MTU: read the full value
+    s = parse(new TextDecoder().decode(await statusChr.readValue()));
+    if (!s) return;
+  }
+  state = s;
+  state.rxAt = Date.now();
+  render();
+}
+
+function pad(n) { return String(n).padStart(2, "0"); }
+
+function renderTime() {
+  if (!state || !state.tv) { $("devTime").textContent = "--:--:--"; $("devDate").textContent = "Time not set"; return; }
+  const d = new Date((state.t * 1000) + (Date.now() - state.rxAt));   // UTC fields = clock's local time
+  $("devTime").textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  $("devDate").textContent = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+function render() {
+  if (!state) return;
+  renderTime();
+  const allCal = state.needles.every(n => n.zero && n.fullSet);
+  $("lostBanner").classList.toggle("hidden", !state.lost);
+  $("uncalBanner").classList.toggle("hidden", state.lost || allCal);
+  $("calBody").classList.toggle("hidden", !state.cal);
+  $("calStart").classList.toggle("hidden", state.cal);
+
+  const n = state.needles[sel];
+  $("rPos").textContent = n.pos;
+  $("rZero").textContent = n.zero ? "✓" : "–";
+  $("rFull").textContent = n.fullSet ? n.full : "–";
+  $("s1").classList.toggle("done", n.zero);
+  $("s2").classList.toggle("done", n.fullSet);
+  $("go0Btn").disabled = !n.zero;
+  $("goFBtn").disabled = !n.fullSet;
+  document.querySelectorAll("#tabs button").forEach(b => {
+    const i = +b.dataset.n, nd = state.needles[i];
+    b.classList.toggle("sel", i === sel);
+    b.style.boxShadow = (nd.zero && nd.fullSet) ? "inset 0 -3px 0 var(--ok)" : "";
+  });
+  $("msg").textContent = state.msg;
+}
+setInterval(renderTime, 250);
+
+// ---------- connection
+function localEpoch() {
+  return Math.floor(Date.now() / 1000) - new Date().getTimezoneOffset() * 60;
+}
+function syncTime() { return send("T " + localEpoch()); }
+
+function setConnected(on) {
+  $("pill").textContent = on ? "Connected" : "Not connected";
+  $("pill").classList.toggle("on", on);
+  $("app").classList.toggle("hidden", !on);
+  $("connectCard").classList.toggle("hidden", on);
+  $("connectBtn").textContent = device ? "Reconnect" : "Connect to clock";
+}
+
+async function connect() {
+  try {
+    if (!device) {
+      device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+      device.addEventListener("gattserverdisconnected", () => { cmdChr = statusChr = null; state = null; setConnected(false); });
+    }
+    $("connectBtn").disabled = true;
+    $("connectBtn").textContent = "Connecting…";
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    cmdChr = await svc.getCharacteristic(CMD);
+    statusChr = await svc.getCharacteristic(STATUS);
+    statusChr.addEventListener("characteristicvaluechanged", e => onStatus(e.target.value));
+    await statusChr.startNotifications();
+    setConnected(true);
+    if ($("autoSync").checked) await syncTime();
+    onStatus(await statusChr.readValue());
+  } catch (e) {
+    console.warn(e);
+    if (e.name !== "NotFoundError") alert("Couldn't connect: " + e.message);
+    setConnected(false);
+  } finally {
+    $("connectBtn").disabled = false;
+  }
+}
+
+// ---------- controls
+$("autoSync").checked = localStorage.getItem("autoSync") !== "0";
+$("autoSync").onchange = e => localStorage.setItem("autoSync", e.target.checked ? "1" : "0");
+$("connectBtn").onclick = connect;
+$("syncBtn").onclick = syncTime;
+$("calStart").onclick = () => send("C");
+$("zeroBtn").onclick = () => send(`Z ${sel}`);
+$("fullBtn").onclick = () => send(`F ${sel}`);
+$("go0Btn").onclick = () => send(`G ${sel} 0`);
+$("goFBtn").onclick = () => send(`G ${sel} 1`);
+$("revBtn").onclick = () => { if (confirm("Flip this needle's direction? Its zero and full marks will be cleared.")) send(`R ${sel}`); };
+$("doneBtn").onclick = () => send("D");
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { sel = +b.dataset.n; render(); });
+
+// Hold-to-repeat jog buttons
+document.querySelectorAll("#jog button").forEach(b => {
+  let delay, timer;
+  const stop = () => { clearTimeout(delay); clearInterval(timer); };
+  const jog = () => { if (pending < 2) send(`J ${sel} ${b.dataset.d}`); };
+  b.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    jog();
+    delay = setTimeout(() => { timer = setInterval(jog, 150); }, 450);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener("contextmenu", e => e.preventDefault());
+});
+
+if (!navigator.bluetooth) {
+  $("unsupported").classList.remove("hidden");
+  $("connectBtn").disabled = true;
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
