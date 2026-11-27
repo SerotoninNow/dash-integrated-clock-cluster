@@ -85,6 +85,6 @@ The user prefers short, simple answers unless more detail is needed.
 - `src/Needles.*`: half-step driver over raw MCP23017 writes, accel ramp, backlash overshoot, coils off after each move, NVS save at move end plus a "moving" flag (power loss mid-move forces recalibration).
 - `src/main.cpp`: main / set-time / calibrate screens (TFT_eSPI + XPT2046), plus phone command handling (`handleCommand`, `buildStatus`).
 - `src/Remote.*`: NimBLE peripheral "Gauge Clock". Write text commands to CMD char; STATUS char notifies `time,tv,busy,lost,cal|pos,zero,fullSet,full,rev x3|msg`. UUIDs in `config.h` must match `web/index.html`.
-- `web/`: Web Bluetooth page (installable PWA). Needs HTTPS (e.g. GitHub Pages) or localhost. Works in Chrome on Android/desktop; iPhone needs the Bluefy app.
+- `web/`: Web Bluetooth page (installable PWA), live at https://serotoninnow.github.io/dash-integrated-clock-cluster/ — auto-deploys from `web/` on push to main (`.github/workflows/pages.yml`). Repo: https://github.com/SerotoninNow/dash-integrated-clock-cluster Works in Chrome on Android/desktop; iPhone needs the Bluefy app.
 - Phone sends local wall-clock time as epoch (device runs TZ=UTC). Calibration from phone pauses clock-driven needle moves until Done or disconnect.
 - Builds clean (50% flash). Not yet tested on hardware.
