@@ -225,7 +225,15 @@ void setZero(uint8_t n) {
 }
 
 bool setFull(uint8_t n) {
-  if (motors[n].moving || !cals[n].zeroSet || motors[n].pos <= 0) return false;
+  if (motors[n].moving || !cals[n].zeroSet || motors[n].pos == 0) return false;
+  if (motors[n].pos < 0) {
+    // Needle was nudged with "-" to reach full scale: this motor turns the
+    // other way. Flip its direction so full scale is positive. Negating pos
+    // together with the reversed flag keeps the coil phase unchanged.
+    cals[n].reversed ^= 1;
+    motors[n].pos = motors[n].target = -motors[n].pos;
+    saveState(false);
+  }
   cals[n].full = motors[n].pos;
   cals[n].fullSet = 1;
   saveCal();

@@ -288,10 +288,10 @@ void touchCalibrate(int x, int y, bool repeat) {
   const NeedleCal& c = Needles::cal(calSel);
   if (hit(btnCalZero, x, y)) {
     if (Needles::busy()) calMsg = "Wait for the needle to stop";
-    else { Needles::setZero(calSel); calMsg = "Zero set. Now jog to full and Set Full"; }
+    else { Needles::setZero(calSel); calMsg = "Zero set. Now nudge to full and Set Full"; }
   } else if (hit(btnCalFull, x, y)) {
     if (Needles::busy()) calMsg = "Wait for the needle to stop";
-    else calMsg = Needles::setFull(calSel) ? "Full set" : "Set zero first, then jog up";
+    else calMsg = Needles::setFull(calSel) ? "Full set" : "Set zero first, then nudge to full";
   } else if (hit(btnCalGo0, x, y)) {
     if (c.zeroSet) Needles::moveTo(calSel, 0); else calMsg = "Zero not set";
   } else if (hit(btnCalGoFull, x, y)) {
@@ -393,8 +393,8 @@ void handleCommand(const char* cmd) {
       return;
     case 'C': remoteMsg = "Calibrating"; break;
     case 'J': Needles::jog(n, b); remoteMsg = ""; break;
-    case 'Z': Needles::setZero(n); remoteMsg = "Zero set - now jog to full and Set Full"; break;
-    case 'F': remoteMsg = Needles::setFull(n) ? "Full set" : "Set zero first, then jog up"; break;
+    case 'Z': Needles::setZero(n); remoteMsg = "Zero set - now nudge to full and Set Full"; break;
+    case 'F': remoteMsg = Needles::setFull(n) ? "Full set" : "Set zero first, then nudge to full"; break;
     case 'G':
       if (b ? c.fullSet : c.zeroSet) { Needles::moveTo(n, b ? c.full : 0); remoteMsg = ""; }
       else remoteMsg = b ? "Full not set" : "Zero not set";

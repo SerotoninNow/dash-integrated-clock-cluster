@@ -4,6 +4,6 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#111418",
-  "theme_color": "#111418"
+  "background_color": "#008080",
+  "theme_color": "#008080"
 }

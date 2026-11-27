@@ -1,6 +1,6 @@
 // Caches the page so it opens offline once added to the home screen.
-const CACHE = "gauge-clock-v1";
-const FILES = ["./", "index.html", "manifest.webmanifest"];
+const CACHE = "gauge-clock-v2";
+const FILES = ["./", "index.html", "manifest.webmanifest", "fonts/w95fa.woff2", "fonts/w95fa.woff"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

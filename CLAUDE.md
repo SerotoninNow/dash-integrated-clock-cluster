@@ -87,4 +87,6 @@ The user prefers short, simple answers unless more detail is needed.
 - `src/Remote.*`: NimBLE peripheral "Gauge Clock". Write text commands to CMD char; STATUS char notifies `time,tv,busy,lost,cal|pos,zero,fullSet,full,rev x3|msg`. UUIDs in `config.h` must match `web/index.html`.
 - `web/`: Web Bluetooth page (installable PWA), live at https://serotoninnow.github.io/dash-integrated-clock-cluster/ — auto-deploys from `web/` on push to main (`.github/workflows/pages.yml`). Repo: https://github.com/SerotoninNow/dash-integrated-clock-cluster Works in Chrome on Android/desktop; iPhone needs the Bluefy app.
 - Phone sends local wall-clock time as epoch (device runs TZ=UTC). Calibration from phone pauses clock-driven needle moves until Done or disconnect.
+- Web page style: Windows 95 look with the W95FA font (SIL OFL, bundled in `web/fonts/`). Needles are labelled left / center / right on the page. Time always syncs on connect.
+- No Reverse button on the phone: if a needle reaches full scale with "-", `Needles::setFull` flips that motor's direction automatically. The touchscreen still has Reverse.
 - Builds clean (50% flash). Not yet tested on hardware.
