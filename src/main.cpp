@@ -471,7 +471,9 @@ void showI2cError() {
   tft.fillScreen(TFT_BLACK);
   tft.setTextColor(TFT_RED);
   tft.setTextDatum(TL_DATUM);
-  tft.drawString("MCP23017 not found at 0x20", 10, 10, 4);
+  char title[40];
+  snprintf(title, sizeof(title), "No MCP23017 at 0x%02X", MCP_ADDR);
+  tft.drawString(title, 10, 10, 4);
   tft.setTextColor(TFT_WHITE);
   tft.drawString("I2C devices on SDA 22 / SCL 27:", 10, 50, 2);
   int yy = 72, found = 0;
@@ -508,6 +510,7 @@ void setup() {
   }
 
   Remote::begin();
+  Serial.println("BLE started");
 
   if (Needles::positionLost() || !Needles::calibrated()) showScreen(SCR_CALIB);
   else if (!timeValid()) showScreen(SCR_SETTIME);

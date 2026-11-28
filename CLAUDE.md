@@ -28,7 +28,7 @@ The cluster's built-in segment LCD is **not** being used (custom glass, no datas
 | MCP23017 B0–B3 | Stepper 3 ULN2003 IN1–IN4 |
 | MCP23017 B4–B7 | Spare (future homing switches) |
 
-MCP23017 address assumed 0x20 (A0–A2 tied low). Confirm with an I²C scan.
+MCP23017 address is 0x27 (found by I²C scan; A0–A2 high). Set in `src/config.h`.
 
 CYD notes: the touch controller (XPT2046) is on its own SPI bus (CLK 25, MOSI 32, MISO 39, CS 33, IRQ 36), separate from the display. The backlight is GPIO 21. Don't reuse those pins.
 
@@ -82,11 +82,11 @@ The user prefers short, simple answers unless more detail is needed.
 
 ## Firmware status
 
-- `src/Needles.*`: half-step driver over raw MCP23017 writes, accel ramp, backlash overshoot, coils off after each move, NVS save at move end plus a "moving" flag (power loss mid-move forces recalibration).
+- `src/Needles.*`: half-step driver over raw MCP23017 writes, accel ramp, backlash overshoot, only one motor energized at a time (the ULN2003s are fed from the CYD's VIN), coils off after each move, NVS save at move end plus a "moving" flag (power loss mid-move forces recalibration).
 - `src/main.cpp`: main / set-time / calibrate screens (TFT_eSPI + XPT2046), plus phone command handling (`handleCommand`, `buildStatus`).
 - `src/Remote.*`: NimBLE peripheral "Gauge Clock". Write text commands to CMD char; STATUS char notifies `time,tv,busy,lost,cal|pos,zero,fullSet,full,rev x3|msg`. UUIDs in `config.h` must match `web/index.html`.
 - `web/`: Web Bluetooth page (installable PWA), live at https://serotoninnow.github.io/dash-integrated-clock-cluster/ — auto-deploys from `web/` on push to main (`.github/workflows/pages.yml`). Repo: https://github.com/SerotoninNow/dash-integrated-clock-cluster Works in Chrome on Android/desktop; iPhone needs the Bluefy app.
 - Phone sends local wall-clock time as epoch (device runs TZ=UTC). Calibration from phone pauses clock-driven needle moves until Done or disconnect.
 - Web page style: Windows 95 look with the W95FA font (SIL OFL, bundled in `web/fonts/`). Needles are labelled left / center / right on the page. Time always syncs on connect.
 - No Reverse button on the phone: if a needle reaches full scale with "-", `Needles::setFull` flips that motor's direction automatically. The touchscreen still has Reverse.
-- Builds clean (50% flash). Not yet tested on hardware.
+- Hardware: CYD, MCP23017 at 0x27, phone BLE and the Hours motor confirmed working (2026-11-28). Minutes and Day motors, needles and calibration not yet tested.

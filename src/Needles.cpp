@@ -55,6 +55,13 @@ void writeReg(uint8_t reg, uint8_t val) {
   Wire.endTransmission();
 }
 
+int readReg(uint8_t reg) {
+  Wire.beginTransmission(MCP_ADDR);
+  Wire.write(reg);
+  if (Wire.endTransmission() != 0 || Wire.requestFrom(MCP_ADDR, 1) != 1) return -1;
+  return Wire.read();
+}
+
 void writePorts() {
   uint8_t a = motors[0].coils | (motors[1].coils << 4);
   uint8_t b = motors[2].coils;          // B4-B7 are inputs, value ignored
@@ -109,6 +116,14 @@ bool begin() {
   writeReg(REG_GPPUB,  0xF0);   // pull-ups on spare inputs
   writePorts();                 // all coils off
 
+  // Other chips (e.g. PCF8574 LCD adapters) can sit at this address too:
+  // make sure the registers read back what was written.
+  int ra = readReg(REG_IODIRA), rb = readReg(REG_IODIRB), rp = readReg(REG_GPPUB);
+  bool ok = ra == 0x00 && rb == 0xF0 && rp == 0xF0;
+  Serial.printf("I2C 0x%02X registers %02X %02X %02X: %s\n", MCP_ADDR, ra & 0xFF, rb & 0xFF,
+                rp & 0xFF, ok ? "MCP23017 OK" : "NOT an MCP23017 / bad wiring");
+  if (!ok) return false;
+
   prefs.begin("gclock", false);
 
   SavedCal c{};
@@ -129,9 +144,17 @@ void update() {
   uint32_t now = micros();
   bool dirty = false;
 
+  // One needle at a time, to limit the current drawn through the CYD: finish
+  // the energized motor before starting the next one waiting.
+  int active = -1;
+  for (int i = 0; i < NEEDLE_COUNT; i++) {
+    if (motors[i].coils) { active = i; break; }
+    if (active < 0 && motors[i].moving) active = i;
+  }
+
   for (int i = 0; i < NEEDLE_COUNT; i++) {
     Motor& m = motors[i];
-    if (!m.moving || (int32_t)(now - m.nextAt) < 0) continue;
+    if (i != active || !m.moving || (int32_t)(now - m.nextAt) < 0) continue;
 
     if (m.coils == 0) {                         // energize current phase first
       m.coils = phaseFor(i);

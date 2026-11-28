@@ -4,7 +4,7 @@
 #define I2C_SDA        22
 #define I2C_SCL        27
 #define I2C_FREQ       400000
-#define MCP_ADDR       0x20
+#define MCP_ADDR       0x27   // this board has A0-A2 high
 
 // ---------- Touch (XPT2046, own SPI bus) ----------
 #define TOUCH_CLK      25
