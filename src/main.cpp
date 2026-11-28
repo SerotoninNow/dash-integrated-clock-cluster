@@ -378,7 +378,7 @@ void handleCommand(const char* cmd) {
   const NeedleCal& c = Needles::cal(n);
   const bool needIdle = (op == 'Z' || op == 'F' || op == 'R' || op == 'D');
 
-  if (strchr("CJZFGR", op) && !remoteCal) {
+  if (op && strchr("CJZFGR", op) && !remoteCal) {
     remoteCal = true;
     if (screen == SCR_MAIN) drawMainStatus();
   }
@@ -388,7 +388,9 @@ void handleCommand(const char* cmd) {
     case 'T':
       setClockEpoch((time_t)a);
       remoteMsg = "Time set";
-      if (screen == SCR_SETTIME) showScreen(SCR_MAIN);
+      if (screen == SCR_SETTIME ||
+          (screen == SCR_CALIB && !remoteCal && Needles::calibrated() && !Needles::positionLost()))
+        showScreen(SCR_MAIN);
       else if (screen == SCR_MAIN) { drawMainTime(true); drawMainStatus(); updateNeedles(true); }
       return;
     case 'C': remoteMsg = "Calibrating"; break;
@@ -403,9 +405,10 @@ void handleCommand(const char* cmd) {
     case 'D':
       if (Needles::calibrated() && Needles::positionLost()) Needles::clearPositionLost();
       remoteCal = false;
-      remoteMsg = Needles::calibrated() ? "Calibration saved" : "Not all needles calibrated";
-      if (screen == SCR_MAIN) { drawMainStatus(); updateNeedles(true); }
-      break;
+      remoteMsg = !Needles::calibrated() ? "Not all needles calibrated"
+                : Needles::positionLost() ? "Re-zero every needle first" : "Calibration saved";
+      showScreen(SCR_MAIN);   // never strand the clock on a touch-only screen
+      return;
     default: remoteMsg = "Unknown command"; return;
   }
   refreshScreen();
@@ -440,7 +443,7 @@ void serviceRemote() {
   if (Remote::justDisconnected()) {
     if (remoteCal) {                 // phone left mid-calibration
       remoteCal = false;
-      if (screen == SCR_MAIN) updateNeedles(true);
+      showScreen(SCR_MAIN);
     }
     if (screen == SCR_MAIN) drawMainStatus();
   }

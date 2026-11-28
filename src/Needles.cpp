@@ -46,6 +46,7 @@ Preferences prefs;
 bool wasBusy = false;
 bool lostFlag = false;
 bool movingSaved = false;
+uint8_t rezeroed = 0;         // needles zeroed since boot (bitmask)
 
 void writeReg(uint8_t reg, uint8_t val) {
   Wire.beginTransmission(MCP_ADDR);
@@ -216,16 +217,20 @@ const NeedleCal& cal(uint8_t n) { return cals[n]; }
 
 void setZero(uint8_t n) {
   if (motors[n].moving) return;
-  if (cals[n].fullSet) cals[n].full -= motors[n].pos;   // keep full mark where it is
+  // Shift the full mark with the zero, unless the position is untrustworthy (power loss):
+  // then the old sweep is still right and must be kept.
+  if (cals[n].fullSet && !lostFlag) cals[n].full -= motors[n].pos;
   if (cals[n].full <= 0) cals[n].fullSet = 0;
   motors[n].pos = motors[n].target = 0;
   cals[n].zeroSet = 1;
+  rezeroed |= 1 << n;
   saveCal();
   saveState(false);
 }
 
 bool setFull(uint8_t n) {
   if (motors[n].moving || !cals[n].zeroSet || motors[n].pos == 0) return false;
+  if (motors[n].pos < 0 && cals[n].fullSet) return false;   // already calibrated: likely a mis-tap
   if (motors[n].pos < 0) {
     // Needle was nudged with "-" to reach full scale: this motor turns the
     // other way. Flip its direction so full scale is positive. Negating pos
@@ -255,6 +260,7 @@ bool calibrated() {
 bool positionLost() { return lostFlag; }
 
 void clearPositionLost() {
+  if (rezeroed != (1 << NEEDLE_COUNT) - 1) return;   // positions still unknown
   lostFlag = false;
   saveState(busy());
 }
