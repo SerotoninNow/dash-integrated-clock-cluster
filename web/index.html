@@ -64,7 +64,7 @@
 
   /* ---------- clock (MS-DOS style panel) */
   .screen { background: #000; color: var(--face); box-shadow: var(--sunken); padding: 14px 8px 12px; text-align: center; margin-bottom: 10px; }
-  .time { font-size: 56px; line-height: 1; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+  .time { font-size: 48px; line-height: 1; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
   .date { margin-top: 6px; }
   .prompt { text-align: left; font-size: 16px; color: var(--shadow); margin-top: 10px; }
   .cursor { animation: blink 1s steps(1) infinite; }
@@ -261,10 +261,11 @@ function pad(n) { return String(n).padStart(2, "0"); }
 
 function renderTime() {
   const now = new Date();
-  $("tray").textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  $("tray").textContent = `${now.getHours() % 12 || 12}:${pad(now.getMinutes())} ${now.getHours() < 12 ? "AM" : "PM"}`;
   if (!state || !state.tv) { $("devTime").textContent = "--:--:--"; $("devDate").textContent = "Time not set"; return; }
   const d = new Date((state.t * 1000) + (Date.now() - state.rxAt));   // UTC fields = clock's local time
-  $("devTime").textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  const h = d.getUTCHours();
+  $("devTime").textContent = `${h % 12 || 12}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} ${h < 12 ? "AM" : "PM"}`;
   $("devDate").textContent = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 

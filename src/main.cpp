@@ -44,6 +44,9 @@ tm nowTm() {
   return t;
 }
 
+int hour12(int h) { return h % 12 ? h % 12 : 12; }
+const char* ampm(int h) { return h < 12 ? "AM" : "PM"; }
+
 int daysInMonth(int y, int m) {
   static const int d[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
   bool leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
@@ -65,7 +68,12 @@ void updateNeedles(bool force) {
   if (!force && key == lastNeedleKey) return;
   lastNeedleKey = key;
 
+#if HOUR_12H
+  // 12:00 -> 11:59 runs zero to full; at 12:00 the move back to zero retraces the dial.
+  Needles::moveToFraction(NEEDLE_HOUR, (t.tm_hour % 12 + t.tm_min / 60.0f) / 12.0f);
+#else
   Needles::moveToFraction(NEEDLE_HOUR, (t.tm_hour + t.tm_min / 60.0f) / 24.0f);
+#endif
   Needles::moveToFraction(NEEDLE_MIN, t.tm_min / 60.0f);
 #if FUEL_SHOWS_DATE
   Needles::moveToFraction(NEEDLE_DAY, (t.tm_mday - 1) / 30.0f);
@@ -132,9 +140,26 @@ void drawMainTime(bool force) {
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.setTextPadding(300);
+#if HOUR_12H
+  // Font 7 is digits only, so AM/PM is drawn beside it in font 4.
+  static int lastLen = -1;
+  if (timeValid()) snprintf(buf, sizeof(buf), "%d:%02d:%02d", hour12(t.tm_hour), t.tm_min, t.tm_sec);
+  else strcpy(buf, "--:--:--");
+  int len = strlen(buf);
+  if (force || len != lastLen) { clearArea(0, 30, 320, 62); lastLen = len; }
+  tft.setTextPadding(0);
+  int w = tft.textWidth(buf, 7), wa = timeValid() ? tft.textWidth("PM", 4) + 8 : 0;
+  int x = (320 - w - wa) / 2;
+  tft.setTextDatum(ML_DATUM);
+  tft.drawString(buf, x, 60, 7);
+  if (timeValid()) tft.drawString(ampm(t.tm_hour), x + w + 8, 72, 4);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextPadding(300);
+#else
   if (timeValid()) snprintf(buf, sizeof(buf), "%02d:%02d:%02d", t.tm_hour, t.tm_min, t.tm_sec);
   else strcpy(buf, "--:--:--");
   tft.drawString(buf, 160, 60, 7);
+#endif
 
   tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
   if (timeValid())
@@ -170,6 +195,10 @@ Button stDown(int i) { return {(int16_t)(i * 64 + 3), 132, 58, 44, "-", C_BTN, 4
 
 void drawStValue(int i) {
   char buf[8];
+#if HOUR_12H
+  if (i == 3) snprintf(buf, sizeof(buf), "%d%s", hour12(stVals[3]), ampm(stVals[3]));
+  else
+#endif
   snprintf(buf, sizeof(buf), i == 0 ? "%d" : "%02d", stVals[i]);
   clearArea(i * 64, 76, 64, 52);
   tft.setTextColor(TFT_WHITE);

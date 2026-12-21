@@ -1,5 +1,5 @@
 // Caches the page so it opens offline once added to the home screen.
-const CACHE = "gauge-clock-v2";
+const CACHE = "gauge-clock-v3";
 const FILES = ["./", "index.html", "manifest.webmanifest", "fonts/w95fa.woff2", "fonts/w95fa.woff"];
 
 self.addEventListener("install", e => {
