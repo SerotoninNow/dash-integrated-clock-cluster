@@ -78,7 +78,7 @@ void updateNeedles(bool force) {
 #if FUEL_SHOWS_DATE
   Needles::moveToFraction(NEEDLE_DAY, (t.tm_mday - 1) / 30.0f);
 #else
-  Needles::moveToFraction(NEEDLE_DAY, ((t.tm_wday + 6) % 7) / 6.0f);  // Mon=0 .. Sun=6
+  Needles::moveToFraction(NEEDLE_DAY, t.tm_wday / 6.0f);  // Sun=0 .. Sat=6
 #endif
 }
 

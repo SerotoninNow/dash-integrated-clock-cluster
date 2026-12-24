@@ -32,7 +32,7 @@
 // Hour needle: 1 = 12 h (zero = 12 o'clock, full = 12 o'clock again; at noon and
 // midnight the needle sweeps back to zero the way it came), 0 = 24 h.
 #define HOUR_12H          1
-// Fuel gauge: 0 = day of week (Mon at E, Sun at F), 1 = date of month (1 at E, 31 at F)
+// Fuel gauge: 0 = day of week (Sun at E, Sat at F), 1 = date of month (1 at E, 31 at F)
 #define FUEL_SHOWS_DATE   0
 
 // ---------- Bluetooth (phone web app) ----------

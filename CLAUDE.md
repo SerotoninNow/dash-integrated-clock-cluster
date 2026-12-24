@@ -76,7 +76,7 @@ The user prefers short, simple answers unless more detail is needed.
 
 ## Decisions (2026-11-26)
 
-- Tach = hours (12 h since 2026-12-20, `HOUR_12H` in `config.h`; zero and full are both 12 o'clock, and at noon/midnight the needle sweeps back to zero the way it came; moves a little every minute), speedo = minutes, fuel = day of week (Mon=E, Sun=F; `FUEL_SHOWS_DATE` in `src/config.h` switches to date of month).
+- Tach = hours (12 h since 2026-12-20, `HOUR_12H` in `config.h`; zero and full are both 12 o'clock, and at noon/midnight the needle sweeps back to zero the way it came; moves a little every minute), speedo = minutes, fuel = day of week (Sun=E, Sat=F; `FUEL_SHOWS_DATE` in `src/config.h` switches to date of month).
 - No WiFi/NTP. Time-set and calibration from a phone over BLE via a Web Bluetooth page (no Android app: APK changes). Touchscreen UI kept as fallback.
 - The CYD mounts about 1" behind the empty segment-LCD window, which is 2" x 0.5". That exposes roughly 282 x 70 px head-on; a 10 degree viewing angle shifts the view about 25 px. Content still undecided.
 
